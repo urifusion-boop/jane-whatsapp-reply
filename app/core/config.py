@@ -21,6 +21,9 @@ class Settings(BaseSettings):
 
     # OpenAI — phrasing only, never fact invention (see reply_engine.py)
     OPENAI_API_KEY: str = ""
+    # The model that phrases a matched fact as a reply. gpt-4o-mini leaves OpenAI's API on
+    # 14 Jan 2027; gpt-6-luna is OpenAI's named replacement. Change with an env value, no deploy.
+    REPLY_MODEL: str = "gpt-6-luna"
 
     # Meta App — reused from uri-social-backend's existing credentials (same App,
     # WhatsApp Business Platform added as a product in Meta's dashboard)
