@@ -148,3 +148,24 @@ def test_phrasing_failure_falls_back_to_raw_fact(mock_client, mock_facts):
 
     assert result.matched is True
     assert "8,500" in result.reply_text  # fell back to the raw fact line, not empty
+
+
+def test_reply_model_is_current_and_call_is_valid_for_it():
+    """gpt-4o-mini leaves OpenAI's API on 14 Jan 2027; GPT-6 models reject a custom temperature."""
+    from app.core.config import settings
+    assert settings.REPLY_MODEL == "gpt-6-luna"
+    assert reply_engine._model_args("gpt-6-luna") == {"reasoning_effort": "none"}
+    assert reply_engine._model_args("gpt-6.2-sol") == {"reasoning_effort": "low"}
+    assert reply_engine._model_args("gpt-4o-mini") == {"temperature": 0.4}
+
+
+@patch("app.services.reply_engine.get_operational_facts_for_brand", new_callable=AsyncMock)
+@patch("app.services.reply_engine._openai_client")
+def test_phrasing_call_sends_the_configured_model_without_temperature(mock_client, mock_facts):
+    mock_facts.return_value = SAMPLE_FACTS
+    mock_client.return_value.chat.completions.create.return_value = _mock_openai_response("It's ₦8,500.")
+    result = _run(reply_engine.handle("how much is the lavender candle?", "test-brand-id"))
+    assert result.matched is True
+    kwargs = mock_client.return_value.chat.completions.create.call_args.kwargs
+    assert kwargs["model"] == "gpt-6-luna"
+    assert "temperature" not in kwargs and kwargs["reasoning_effort"] == "none"
