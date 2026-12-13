@@ -28,6 +28,12 @@ def _openai_client() -> OpenAI:
     return _client
 
 
+def _model_args(model: str) -> dict:
+    if model.startswith(("gpt-5", "gpt-6", "o1", "o3", "o4")):
+        return {"reasoning_effort": "none" if "luna" in model else "low"}
+    return {"temperature": 0.4}
+
+
 @dataclass
 class ReplyResult:
     matched: bool
@@ -125,8 +131,10 @@ def _phrase_fact(question: str, match: Dict[str, str]) -> str:
 
     try:
         result = _openai_client().chat.completions.create(
-            model="gpt-4o-mini",
-            temperature=0.4,
+            model=settings.REPLY_MODEL,
+            # GPT-6 models take no custom temperature; effort "none" answers directly like the
+            # old model did (fast, no hidden reasoning). Older models don't take this setting.
+            **_model_args(settings.REPLY_MODEL),
             messages=[
                 {
                     "role": "system",
